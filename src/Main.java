@@ -1,0 +1,9 @@
+/**
+ * Startpunkt des Spiels.
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        new Spiel().starten();
+    }
+}
