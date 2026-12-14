@@ -10,7 +10,7 @@ public class ItemKatalog {
 
     // Namen und Basispreise gehören zusammen (gleicher Index)
     private static final String[] NAMEN = {
-            "Schwert", "Schild", "Heiltrank", "Bogen", "Ruestung",
+            "Schwert", "Schild", "Heiltrank", "Bogen", "Rüstung",
             "Helm", "Zauberstab", "Dolch", "Amulett", "Fackel"
     };
     private static final int[] PREISE = {

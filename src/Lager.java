@@ -56,6 +56,19 @@ public class Lager {
         return bestes;
     }
 
+    /**
+     * Alle Items mit diesem Namen, die mindestens den geforderten Zustand haben.
+     */
+    public ArrayList<Item> findeAlle(String name, int minZustand) {
+        ArrayList<Item> treffer = new ArrayList<>();
+        for (Item item : items) {
+            if (item.getName().equalsIgnoreCase(name) && item.getHaltbarkeit() >= minZustand) {
+                treffer.add(item);
+            }
+        }
+        return treffer;
+    }
+
     /** Gibt das Item an der Stelle index zurück (0 = erstes), sonst null. */
     public Item getItem(int index) {
         if (index < 0 || index >= items.size()) {

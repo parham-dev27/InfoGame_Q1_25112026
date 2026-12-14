@@ -47,6 +47,14 @@ public class Item {
         return (int) Math.round(berechnePreis() * VERKAUF_FAKTOR);
     }
 
+    /**
+     * Wert des Items in perfektem Zustand (100 %). Die Werkstatt braucht das für
+     * die Kosten.
+     */
+    public int berechneNeuwert() {
+        return (int) Math.round(basisPreis * seltenheitsFaktor());
+    }
+
     private double seltenheitsFaktor() {
         switch (seltenheit) {
             case 2:
@@ -68,6 +76,11 @@ public class Item {
     /** Setzt die Haltbarkeit wieder auf 100 (wird von der Werkstatt benutzt). */
     public void reparieren() {
         haltbarkeit = 100;
+    }
+
+    /** Teilreparatur: stellt eine bestimmte Anzahl Prozentpunkte wieder her. */
+    public void reparieren(int punkte) {
+        haltbarkeit = begrenzeHaltbarkeit(haltbarkeit + punkte);
     }
 
     public boolean istKaputt() {
