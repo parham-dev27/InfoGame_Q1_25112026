@@ -207,14 +207,14 @@ public class Lager {
     // ---------- Ausgabe ----------
 
     public void anzeigen() {
-        System.out.println("--- Dein Lager (" + items.size() + "/" + kapazitaet + ") ---");
+        Ausgabe.println("--- Dein Lager (" + items.size() + "/" + kapazitaet + ") ---");
         if (items.isEmpty()) {
-            System.out.println("Das Lager ist leer.");
+            Ausgabe.println("Das Lager ist leer.");
         } else {
             for (int i = 0; i < items.size(); i++) {
-                System.out.println((i + 1) + ". " + items.get(i));
+                Ausgabe.println((i + 1) + ". " + items.get(i));
             }
-            System.out.println("Gesamtwert: " + berechneGesamtwert() + " Gold");
+            Ausgabe.println("Gesamtwert: " + berechneGesamtwert() + " Gold");
         }
     }
 }

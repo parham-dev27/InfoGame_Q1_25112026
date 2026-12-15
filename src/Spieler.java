@@ -82,8 +82,8 @@ public class Spieler {
     // ---------- Ausgabe ----------
 
     public void statusAnzeigen() {
-        System.out.println("=== " + name + " ===");
-        System.out.println("Geld: " + geld + " Gold");
+        Ausgabe.println("=== " + name + " ===");
+        Ausgabe.println("Geld: " + geld + " Gold");
         lager.anzeigen();
     }
 }

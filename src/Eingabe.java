@@ -32,7 +32,7 @@ public class Eingabe {
             } catch (NumberFormatException e) {
                 // keine Zahl: unten kommt die Fehlermeldung
             }
-            System.out.println("Bitte gib eine Zahl von " + min + " bis " + max + " ein.");
+            Ausgabe.println("Bitte gib eine Zahl von " + min + " bis " + max + " ein.");
         }
     }
 
@@ -53,7 +53,7 @@ public class Eingabe {
     public void weiter() {
         System.out.print("\n[Enter drücken] ");
         scanner.nextLine();
-        System.out.println();
+        Ausgabe.println();
     }
 
     public void schliessen() {

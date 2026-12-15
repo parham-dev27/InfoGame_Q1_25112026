@@ -20,32 +20,32 @@ public class Story {
     // ---------- Intro ----------
 
     public static void intro(Eingabe eingabe, int ziel, int maxTage) {
-        System.out.println("=====================================");
-        System.out.println("        DER GEFANGENE HÄNDLER");
-        System.out.println("=====================================");
-        System.out.println();
-        System.out.println("Es ist Abend. Du gehst über den Markt deiner Stadt nach Hause,");
-        System.out.println("als es plötzlich dunkel wird. Etwas Riesiges packt dich.");
-        System.out.println("Du schreist, aber niemand hört dich.");
+        Ausgabe.println("=====================================");
+        Ausgabe.println("        DER GEFANGENE HÄNDLER");
+        Ausgabe.println("=====================================");
+        Ausgabe.println();
+        Ausgabe.println("Es ist Abend. Du gehst über den Markt deiner Stadt nach Hause,");
+        Ausgabe.println("als es plötzlich dunkel wird. Etwas Riesiges packt dich.");
+        Ausgabe.println("Du schreist, aber niemand hört dich.");
         eingabe.weiter();
 
-        System.out.println("Du wachst in einem kalten Laden auf. Regale voller Schwerter,");
-        System.out.println("Tränke und Rüstungen. Vor dir steht ein Monster, doppelt so groß");
-        System.out.println("wie die Tür, und grinst.");
-        System.out.println();
-        System.out.println("\"Mein letzter Händler hat gekündigt\", knurrt es. \"Also habe ich");
-        System.out.println("mir einen neuen gefangen. Du kaufst und verkaufst für mich.\"");
+        Ausgabe.println("Du wachst in einem kalten Laden auf. Regale voller Schwerter,");
+        Ausgabe.println("Tränke und Rüstungen. Vor dir steht ein Monster, doppelt so groß");
+        Ausgabe.println("wie die Tür, und grinst.");
+        Ausgabe.println();
+        Ausgabe.println("\"Mein letzter Händler hat gekündigt\", knurrt es. \"Also habe ich");
+        Ausgabe.println("mir einen neuen gefangen. Du kaufst und verkaufst für mich.\"");
         eingabe.weiter();
 
-        System.out.println("\"Verdiene " + ziel + " Gold, und du kannst dich freikaufen.\"");
-        System.out.println("\"Du hast " + maxTage + " Tage. Danach gehörst du mir für immer.\"");
-        System.out.println();
-        System.out.println("TIPPS:");
-        System.out.println("- Kaufe günstig ein und verkaufe teuer. Verhandeln lohnt sich!");
-        System.out.println("- Ware, die rumliegt, nutzt sich ab. Die Werkstatt hilft.");
-        System.out.println("- Kunden, die nichts finden, hinterlassen Aufträge. Die zahlen extra!");
-        System.out.println("- Jeden Tag sind andere Waren gefragt. Achte auf die Gerüchte.");
-        System.out.println("- Wenn es eng wird, kannst du einen Fluchtversuch wagen. Aber Vorsicht...");
+        Ausgabe.println("\"Verdiene " + ziel + " Gold, und du kannst dich freikaufen.\"");
+        Ausgabe.println("\"Du hast " + maxTage + " Tage. Danach gehörst du mir für immer.\"");
+        Ausgabe.println();
+        Ausgabe.println("TIPPS:");
+        Ausgabe.println("- Kaufe günstig ein und verkaufe teuer. Verhandeln lohnt sich!");
+        Ausgabe.println("- Ware, die rumliegt, nutzt sich ab. Die Werkstatt hilft.");
+        Ausgabe.println("- Kunden, die nichts finden, hinterlassen Aufträge. Die zahlen extra!");
+        Ausgabe.println("- Jeden Tag sind andere Waren gefragt. Achte auf die Gerüchte.");
+        Ausgabe.println("- Wenn es eng wird, kannst du einen Fluchtversuch wagen. Aber Vorsicht...");
         eingabe.weiter();
     }
 
@@ -89,43 +89,43 @@ public class Story {
             titel = "Knapp entkommen";
         }
 
-        System.out.println("\n=====================================");
-        System.out.println("            ENDE: FREI!");
-        System.out.println("=====================================");
-        System.out.println("Du legst den schweren Beutel mit " + geld + " Gold auf die Theke.");
-        System.out.println("Das Monster zählt langsam nach. Zweimal.");
-        System.out.println("\"Stimmt\", knurrt es. \"Verschwinde, " + name + ", bevor ich es mir anders überlege.\"");
-        System.out.println("Die Tür öffnet sich. Frische Luft. Du rennst nicht, du gehst. Du bist frei.");
-        System.out.println("\nDu hast dich nach " + tag + " Tagen freigekauft.");
-        System.out.println("Titel: " + titel);
+        Ausgabe.println("\n=====================================");
+        Ausgabe.println("            ENDE: FREI!");
+        Ausgabe.println("=====================================");
+        Ausgabe.println("Du legst den schweren Beutel mit " + geld + " Gold auf die Theke.");
+        Ausgabe.println("Das Monster zählt langsam nach. Zweimal.");
+        Ausgabe.println("\"Stimmt\", knurrt es. \"Verschwinde, " + name + ", bevor ich es mir anders überlege.\"");
+        Ausgabe.println("Die Tür öffnet sich. Frische Luft. Du rennst nicht, du gehst. Du bist frei.");
+        Ausgabe.println("\nDu hast dich nach " + tag + " Tagen freigekauft.");
+        Ausgabe.println("Titel: " + titel);
     }
 
     public static void endeFlucht(String name) {
-        System.out.println("\n=====================================");
-        System.out.println("         ENDE: AUSGERISSEN!");
-        System.out.println("=====================================");
-        System.out.println("Du wartest, bis das Monster wegsieht, und rennst los.");
-        System.out.println("Hinter dir ein Brüllen, das die Regale beben lässt.");
-        System.out.println("Du rennst durch Gassen und über Dächer, bis die Stimme verklingt.");
-        System.out.println("Du bist frei, " + name + ". Aber ohne Gold, und das Monster wird dich suchen...");
+        Ausgabe.println("\n=====================================");
+        Ausgabe.println("         ENDE: AUSGERISSEN!");
+        Ausgabe.println("=====================================");
+        Ausgabe.println("Du wartest, bis das Monster wegsieht, und rennst los.");
+        Ausgabe.println("Hinter dir ein Brüllen, das die Regale beben lässt.");
+        Ausgabe.println("Du rennst durch Gassen und über Dächer, bis die Stimme verklingt.");
+        Ausgabe.println("Du bist frei, " + name + ". Aber ohne Gold, und das Monster wird dich suchen...");
     }
 
     public static void endeZeit(String name, int geld, int ziel) {
-        System.out.println("\n=====================================");
-        System.out.println("     ENDE: FÜR IMMER GEFANGEN");
-        System.out.println("=====================================");
-        System.out.println("Die Zeit ist abgelaufen. Das Monster steht in der Tür.");
-        System.out.println("Du hast " + geld + " Gold. Dir fehlten " + Math.max(0, ziel - geld) + " Gold.");
-        System.out.println("\"Du gehörst mir, " + name + "\", grinst es. \"Für immer.\"");
-        System.out.println("Und morgen früh öffnet der Laden wieder.");
+        Ausgabe.println("\n=====================================");
+        Ausgabe.println("     ENDE: FÜR IMMER GEFANGEN");
+        Ausgabe.println("=====================================");
+        Ausgabe.println("Die Zeit ist abgelaufen. Das Monster steht in der Tür.");
+        Ausgabe.println("Du hast " + geld + " Gold. Dir fehlten " + Math.max(0, ziel - geld) + " Gold.");
+        Ausgabe.println("\"Du gehörst mir, " + name + "\", grinst es. \"Für immer.\"");
+        Ausgabe.println("Und morgen früh öffnet der Laden wieder.");
     }
 
     public static void endePleite(String name) {
-        System.out.println("\n=====================================");
-        System.out.println("           ENDE: PLEITE");
-        System.out.println("=====================================");
-        System.out.println("Kein Gold, keine Ware. Du kannst nichts mehr handeln.");
-        System.out.println("Das Monster seufzt: \"Nutzlos, " + name + ". Völlig nutzlos.\"");
-        System.out.println("Du wirst nie erfahren, was es mit dir vorhatte.");
+        Ausgabe.println("\n=====================================");
+        Ausgabe.println("           ENDE: PLEITE");
+        Ausgabe.println("=====================================");
+        Ausgabe.println("Kein Gold, keine Ware. Du kannst nichts mehr handeln.");
+        Ausgabe.println("Das Monster seufzt: \"Nutzlos, " + name + ". Völlig nutzlos.\"");
+        Ausgabe.println("Du wirst nie erfahren, was es mit dir vorhatte.");
     }
 }

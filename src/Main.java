@@ -8,23 +8,24 @@ public class Main {
 
     public static void main(String[] args) {
         Eingabe eingabe = new Eingabe();
+        Ausgabe.waehleGeschwindigkeit(eingabe);
 
         try {
             boolean nochmal = true;
             while (nochmal) {
                 new Spiel(eingabe).starten();
 
-                System.out.println("\nNochmal spielen?");
-                System.out.println("1. Ja");
-                System.out.println("2. Nein");
+                Ausgabe.println("\nNochmal spielen?");
+                Ausgabe.println("1. Ja");
+                Ausgabe.println("2. Nein");
                 nochmal = eingabe.zahlLesen(1, 2) == 1;
             }
         } catch (NoSuchElementException e) {
             // Eingabe wurde geschlossen (z. B. Strg+D): sauber beenden statt abstürzen
-            System.out.println("\nKeine Eingabe mehr.");
+            Ausgabe.println("\nKeine Eingabe mehr.");
         }
 
-        System.out.println("\nDanke fürs Spielen!");
+        Ausgabe.println("\nDanke fürs Spielen!");
         eingabe.schliessen();
     }
 }
