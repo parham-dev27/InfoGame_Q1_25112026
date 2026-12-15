@@ -43,6 +43,8 @@ public class Story {
         System.out.println("TIPPS:");
         System.out.println("- Kaufe günstig ein und verkaufe teuer. Verhandeln lohnt sich!");
         System.out.println("- Ware, die rumliegt, nutzt sich ab. Die Werkstatt hilft.");
+        System.out.println("- Kunden, die nichts finden, hinterlassen Aufträge. Die zahlen extra!");
+        System.out.println("- Jeden Tag sind andere Waren gefragt. Achte auf die Gerüchte.");
         System.out.println("- Wenn es eng wird, kannst du einen Fluchtversuch wagen. Aber Vorsicht...");
         eingabe.weiter();
     }

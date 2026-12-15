@@ -7,8 +7,11 @@ import java.util.Random;
  * - Verkäufer: will dem Spieler ein Item verkaufen (Spieler kauft)
  * - Käufer: will dem Spieler ein Item abkaufen (Spieler verkauft)
  *
- * Jeder NPC hat eine Persönlichkeit, die Preise, Geduld und Dialoge
- * beeinflusst.
+ * Eigenschaften eines NPCs:
+ * - Persönlichkeit (freundlich, geizig, launisch): Preise, Geduld, Dialoge
+ * - Beruf (Abenteurer, Bauer, ...): bevorzugte Item-Kategorien
+ * - Vermögen (arm, normal, wohlhabend): wie hoch seine Preise sind
+ *
  * Beim Verhandeln gibt es einen "aktuellen Preis" (was der NPC gerade sagt)
  * und einen versteckten "Grenzpreis" (mehr bzw. weniger geht nicht).
  */
@@ -24,12 +27,29 @@ public class NPC {
     public static final int GEIZIG = 1;
     public static final int LAUNISCH = 2;
 
+    // Käufer zahlen mehr, wenn ihre Kategorie gerade gefragt ist
+    public static final double NACHFRAGE_BONUS = 1.2;
+
     private static final Random ZUFALL = new Random();
 
     private static final String[] NAMEN = {
             "Gorak", "Elsa", "Bruno", "Mira", "Tom",
             "Fenna", "Henrik", "Lia", "Odo", "Zara"
     };
+
+    // Berufe und ihre Lieblings-Kategorien
+    private static final String[] BERUFE = { "Abenteurer", "Bauer", "Adeliger", "Magier", "Soldat" };
+    private static final String[][] BERUF_KATEGORIEN = {
+            { Item.WAFFE, Item.TRANK },
+            { Item.WERKZEUG, Item.TRANK },
+            { Item.SCHMUCK, Item.RUESTUNG },
+            { Item.MAGIE, Item.SCHMUCK },
+            { Item.WAFFE, Item.RUESTUNG }
+    };
+
+    // Vermögen (Index 0 = arm, 1 = normal, 2 = wohlhabend)
+    private static final String[] VERMOEGEN_TEXT = { "arm", "normal betucht", "wohlhabend" };
+    private static final double[] VERMOEGEN_FAKTOR = { 0.85, 1.0, 1.15 };
 
     // Pro Persönlichkeit ein Wert (Index = FREUNDLICH, GEIZIG, LAUNISCH)
     private static final String[] STIMMUNG = { "freundlich", "geizig", "launisch" };
@@ -88,11 +108,15 @@ public class NPC {
     private String name;
     private boolean verkaeufer;
     private int persoenlichkeit;
+    private int beruf;
+    private int vermoegen;
     private int geduld;
 
     private Item item; // Verkäufer: das Item, das er anbietet
-    private String gesuchterName; // Käufer: was er sucht
+    private String gesuchterName; // Käufer: konkretes Item (oder null)
+    private String gesuchteKategorie;// Käufer: oder eine ganze Kategorie (sonst null)
     private int minZustand; // Käufer: Mindestzustand in Prozent
+    private String nachfrage; // Kategorie, die heute besonders gefragt ist (oder null)
 
     private int aktuellerPreis;
     private int grenzpreis;
@@ -102,38 +126,122 @@ public class NPC {
         this.name = NAMEN[ZUFALL.nextInt(NAMEN.length)];
         this.verkaeufer = verkaeufer;
         this.persoenlichkeit = ZUFALL.nextInt(3);
+        this.beruf = ZUFALL.nextInt(BERUFE.length);
         this.geduld = GEDULD[persoenlichkeit];
+
+        // Vermögen: 30 % arm, 50 % normal, 20 % wohlhabend
+        int wurf = ZUFALL.nextInt(10);
+        if (wurf < 3) {
+            vermoegen = 0;
+        } else if (wurf < 8) {
+            vermoegen = 1;
+        } else {
+            vermoegen = 2;
+        }
     }
 
     // ---------- NPCs erzeugen ----------
 
-    /** Erzeugt einen Verkäufer mit zufälligem Item. */
+    /**
+     * Erzeugt einen Verkäufer. In 70 % der Fälle passt sein Item zu seinem Beruf.
+     */
     public static NPC erzeugeVerkaeufer() {
         NPC npc = new NPC(true);
-        npc.item = ItemKatalog.zufallsItem();
-        int wert = npc.item.berechnePreis();
-        npc.aktuellerPreis = Math.max(1, (int) Math.round(wert * VK_FORDERUNG[npc.persoenlichkeit]));
-        npc.grenzpreis = Math.max(1, (int) Math.round(wert * VK_MINIMUM[npc.persoenlichkeit]));
-        return npc;
-    }
+        if (ZUFALL.nextInt(100) < 70) {
+            npc.item = ItemKatalog.zufallsItemAusKategorie(npc.zufallsBerufKategorie());
+        } else {
+            npc.item = ItemKatalog.zufallsItem();
+        }
 
-    /** Erzeugt einen Käufer, der ein bestimmtes Item sucht. */
-    public static NPC erzeugeKaeufer(String gesuchterName) {
-        NPC npc = new NPC(false);
-        npc.gesuchterName = gesuchterName;
-        int[] moeglicheZustaende = { 0, 30, 50, 70 };
-        npc.minZustand = moeglicheZustaende[ZUFALL.nextInt(moeglicheZustaende.length)];
+        double geld = VERMOEGEN_FAKTOR[npc.vermoegen];
+        int wert = npc.item.berechnePreis();
+        npc.aktuellerPreis = Math.max(1, (int) Math.round(wert * VK_FORDERUNG[npc.persoenlichkeit] * geld));
+        npc.grenzpreis = Math.max(1, (int) Math.round(wert * VK_MINIMUM[npc.persoenlichkeit] * geld));
         return npc;
     }
 
     /**
+     * Erzeugt einen Käufer. Er sucht entweder ein bestimmtes Item (oft eines,
+     * das der Spieler im Lager hat) oder eine ganze Kategorie.
+     * nachfrage ist die heute gefragte Kategorie (oder null).
+     */
+    public static NPC erzeugeKaeufer(Lager lager, String nachfrage) {
+        NPC npc = new NPC(false);
+        npc.nachfrage = nachfrage;
+
+        int[] zustaende = { 0, 0, 30, 30, 50, 70 };
+        npc.minZustand = zustaende[ZUFALL.nextInt(zustaende.length)];
+
+        if (ZUFALL.nextInt(100) < 40) {
+            // Kategorie-Wunsch: "irgendwas aus der Kategorie ..."
+            if (nachfrage != null && ZUFALL.nextInt(100) < 30) {
+                npc.gesuchteKategorie = nachfrage;
+            } else if (!lager.istLeer() && ZUFALL.nextInt(100) < 60) {
+                npc.gesuchteKategorie = lager.getItem(ZUFALL.nextInt(lager.getAnzahl())).getKategorie();
+            } else {
+                npc.gesuchteKategorie = npc.zufallsBerufKategorie();
+            }
+        } else {
+            // Konkreter Wunsch: 85 % ein Item, das der Spieler wirklich hat
+            if (!lager.istLeer() && ZUFALL.nextInt(100) < 85) {
+                npc.gesuchterName = lager.getItem(ZUFALL.nextInt(lager.getAnzahl())).getName();
+            } else {
+                npc.gesuchterName = ItemKatalog.zufallsNameAusKategorie(npc.zufallsBerufKategorie());
+            }
+        }
+        return npc;
+    }
+
+    private String zufallsBerufKategorie() {
+        String[] kategorien = BERUF_KATEGORIEN[beruf];
+        return kategorien[ZUFALL.nextInt(kategorien.length)];
+    }
+
+    /**
      * Ein Käufer legt seine Preise fest, sobald der Spieler ein Item anbietet.
-     * Der Preis hängt vom Wert des angebotenen Items ab.
+     * Der Preis hängt von Wert, Persönlichkeit, Vermögen und Nachfrage ab.
      */
     public void interessiereFuer(Item angebotenesItem) {
+        double faktor = VERMOEGEN_FAKTOR[vermoegen];
+        if (nachfrage != null && nachfrage.equals(angebotenesItem.getKategorie())) {
+            faktor = faktor * NACHFRAGE_BONUS;
+        }
         int wert = angebotenesItem.berechnePreis();
-        aktuellerPreis = Math.max(1, (int) Math.round(wert * KF_GEBOT[persoenlichkeit]));
-        grenzpreis = Math.max(aktuellerPreis, (int) Math.round(wert * KF_MAXIMUM[persoenlichkeit]));
+        aktuellerPreis = Math.max(1, (int) Math.round(wert * KF_GEBOT[persoenlichkeit] * faktor));
+        grenzpreis = Math.max(aktuellerPreis, (int) Math.round(wert * KF_MAXIMUM[persoenlichkeit] * faktor));
+    }
+
+    // ---------- Wunsch prüfen ----------
+
+    /** Passt das Item zum Wunsch (Name oder Kategorie), egal in welchem Zustand? */
+    public boolean passtOhneZustand(Item angebot) {
+        if (gesuchterName != null) {
+            return angebot.getName().equalsIgnoreCase(gesuchterName);
+        }
+        return angebot.getKategorie().equals(gesuchteKategorie);
+    }
+
+    /** Passt das Item zum Wunsch und hat es den Mindestzustand? */
+    public boolean passt(Item angebot) {
+        return passtOhneZustand(angebot) && angebot.getHaltbarkeit() >= minZustand;
+    }
+
+    public boolean hatNamenWunsch() {
+        return gesuchterName != null;
+    }
+
+    /** Der Wunsch als Text, z. B. "Schwert (mindestens 50% Zustand)". */
+    public String getWunschText() {
+        String text;
+        if (gesuchterName != null) {
+            text = gesuchterName;
+        } else {
+            text = "etwas aus der Kategorie " + gesuchteKategorie;
+        }
+        if (minZustand > 0) {
+            text += " (mindestens " + minZustand + "% Zustand)";
+        }
+        return text;
     }
 
     // ---------- Verhandeln ----------
@@ -205,7 +313,7 @@ public class NPC {
         return waehle(VERKAUFSSPRUCH);
     }
 
-    /** Satz, mit dem ein Käufer sein gesuchtes Item nennt. */
+    /** Satz, mit dem ein Käufer sein Wunsch-Item nennt. */
     public String suchspruch(String wunsch) {
         return String.format(waehle(SUCHSPRUCH), wunsch);
     }
@@ -229,12 +337,24 @@ public class NPC {
         return STIMMUNG[persoenlichkeit];
     }
 
+    public String getBeruf() {
+        return BERUFE[beruf];
+    }
+
+    public String getVermoegenText() {
+        return VERMOEGEN_TEXT[vermoegen];
+    }
+
     public Item getItem() {
         return item;
     }
 
     public String getGesuchterName() {
         return gesuchterName;
+    }
+
+    public String getGesuchteKategorie() {
+        return gesuchteKategorie;
     }
 
     public int getMinZustand() {

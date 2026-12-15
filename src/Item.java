@@ -5,26 +5,44 @@
  * - dem Basispreis (was es in perfektem Zustand wert ist)
  * - der Haltbarkeit (0 bis 100 Prozent)
  * - der Seltenheit (1 = gewöhnlich, 2 = selten, 3 = legendär)
+ *
+ * Jedes Item gehört zu einer Kategorie. Die Kategorie bestimmt,
+ * wie schnell es über Nacht verdirbt (Tränke schnell, Schmuck kaum).
  */
 public class Item {
+
+    // Kategorien
+    public static final String WAFFE = "Waffe";
+    public static final String RUESTUNG = "Rüstung";
+    public static final String TRANK = "Trank";
+    public static final String MAGIE = "Magie";
+    public static final String SCHMUCK = "Schmuck";
+    public static final String WERKZEUG = "Werkzeug";
+    public static final String[] ALLE_KATEGORIEN = { WAFFE, RUESTUNG, TRANK, MAGIE, SCHMUCK, WERKZEUG };
 
     // Konstanten, damit man das Balancing leicht ändern kann
     public static final double ANKAUF_FAKTOR = 0.7; // Spieler kauft zu 70 % des Werts
     public static final double VERKAUF_FAKTOR = 1.2; // Spieler verkauft zu 120 % des Werts
 
     private String name;
+    private String kategorie;
     private int basisPreis;
     private int haltbarkeit; // 0 bis 100
     private int seltenheit; // 1, 2 oder 3
 
-    public Item(String name, int basisPreis, int haltbarkeit, int seltenheit) {
+    public Item(String name, String kategorie, int basisPreis, int haltbarkeit, int seltenheit) {
         this.name = name;
+        this.kategorie = kategorie;
         this.basisPreis = basisPreis;
         this.haltbarkeit = begrenzeHaltbarkeit(haltbarkeit);
         this.seltenheit = Math.max(1, Math.min(3, seltenheit));
     }
 
-    // Kurzer Konstruktor: neues Item mit 100 % Haltbarkeit, gewöhnlich
+    // Kürzere Konstruktoren (Kategorie "Sonstiges")
+    public Item(String name, int basisPreis, int haltbarkeit, int seltenheit) {
+        this(name, "Sonstiges", basisPreis, haltbarkeit, seltenheit);
+    }
+
     public Item(String name, int basisPreis) {
         this(name, basisPreis, 100, 1);
     }
@@ -71,6 +89,20 @@ public class Item {
     /** Das Item nutzt sich ab (z. B. durch Kampf oder über Nacht). */
     public void abnutzen(int punkte) {
         haltbarkeit = begrenzeHaltbarkeit(haltbarkeit - punkte);
+    }
+
+    /**
+     * Wie stark sich das Item über Nacht abnutzt:
+     * Tränke verderben doppelt so schnell, Schmuck nur halb so schnell.
+     */
+    public double getAbnutzungsFaktor() {
+        if (kategorie.equals(TRANK)) {
+            return 2.0;
+        }
+        if (kategorie.equals(SCHMUCK)) {
+            return 0.5;
+        }
+        return 1.0;
     }
 
     /** Setzt die Haltbarkeit wieder auf 100 (wird von der Werkstatt benutzt). */
@@ -122,6 +154,10 @@ public class Item {
         return name;
     }
 
+    public String getKategorie() {
+        return kategorie;
+    }
+
     public int getBasisPreis() {
         return basisPreis;
     }
@@ -138,7 +174,7 @@ public class Item {
 
     @Override
     public String toString() {
-        return name + " [" + getSeltenheitText() + "] - Zustand: "
+        return name + " (" + kategorie + ", " + getSeltenheitText() + ") - Zustand: "
                 + haltbarkeit + "% (" + getZustandText() + ") - Wert: "
                 + berechnePreis() + " Gold";
     }
