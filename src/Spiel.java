@@ -1,23 +1,25 @@
 import java.util.ArrayList;
-import java.util.NoSuchElementException;
 import java.util.Random;
-import java.util.Scanner;
 
 /**
- * Steuert den Spielablauf: Intro, Hauptmenü, Kunden, Werkstatt und Tageslogik.
+ * Steuert den Spielablauf: Menü, Kunden, Werkstatt, Tageslogik und Enden.
+ *
+ * Die Texte stehen in Story und Monster, die Eingaben in Eingabe,
+ * hier ist nur der Ablauf.
  */
 public class Spiel {
 
-    // Spielregeln als Konstanten, damit man sie leicht ändern kann
-    public static final int ZIEL_GELD = 1500;
+    // ---------- Spielregeln (hier kann man das Balancing ändern) ----------
+    public static final int ZIEL_GELD = 500; // so viel kostet die Freiheit
     public static final int MAX_TAGE = 20;
     public static final int START_GELD = 100;
     public static final int LAGER_PLAETZE = 10;
-    public static final int MIN_KUNDEN = 3; // Kunden pro Tag (mindestens)
-    public static final int MAX_KUNDEN = 5; // Kunden pro Tag (höchstens)
+    public static final int MIN_KUNDEN = 4; // Kunden pro Tag (mindestens)
+    public static final int MAX_KUNDEN = 6; // Kunden pro Tag (höchstens)
     public static final int TEIL_REPARATUR = 25; // Prozentpunkte bei Teilreparatur
+    public static final int FLUCHT_VERLUST = 40; // Prozent Geld, die ein misslungener Fluchtversuch kostet
 
-    private Scanner scanner;
+    private Eingabe eingabe;
     private Random zufall;
     private Spieler spieler;
     private Werkstatt werkstatt;
@@ -28,86 +30,68 @@ public class Spiel {
     private int geldTagesbeginn;
     private boolean spielLaeuft;
 
-    public Spiel() {
-        scanner = new Scanner(System.in);
+    public Spiel(Eingabe eingabe) {
+        this.eingabe = eingabe;
         zufall = new Random();
         werkstatt = new Werkstatt();
         tag = 1;
         spielLaeuft = true;
     }
 
-    // ---------- Spielstart ----------
+    // ==========================================================
+    // Spielstart und Hauptschleife
+    // ==========================================================
 
     public void starten() {
-        intro();
-        spieler = new Spieler(namenAbfragen(), START_GELD, LAGER_PLAETZE);
+        Story.intro(eingabe, ZIEL_GELD, MAX_TAGE);
 
-        // Zum Testen: ein paar Start-Items im Lager (kann später entfernt werden)
+        String name = eingabe.textLesen("Wie heißt du? ", "Fremder", 20);
+        System.out.println("\"" + name + "... was für ein lächerlicher Name. Fang an zu arbeiten!\"");
+        spieler = new Spieler(name, START_GELD, LAGER_PLAETZE);
+
+        // Zum Start ein paar Items im Lager, damit gleich Käufer etwas finden
         spieler.getLager().hinzufuegen(new Item("Schwert", 100, 80, 1));
         spieler.getLager().hinzufuegen(new Item("Elfenbogen", 150, 60, 2));
 
         tagBeginnen();
 
-        try {
-            while (spielLaeuft) {
-                hauptmenuAnzeigen();
-                int wahl = zahlLesen(1, 5);
-                menuAuswerten(wahl);
+        while (spielLaeuft) {
+            hauptmenuAnzeigen();
+            int wahl = eingabe.zahlLesen(1, 7);
+            menuAuswerten(wahl);
+
+            if (spielLaeuft && istPleite()) {
+                Story.endePleite(spieler.getName());
+                spielLaeuft = false;
             }
-        } catch (NoSuchElementException e) {
-            // Eingabe wurde geschlossen (z. B. Strg+D): sauber beenden statt endlos fragen
-            System.out.println("\nKeine Eingabe mehr.");
         }
-
-        System.out.println("\nDanke fürs Spielen!");
-        scanner.close();
     }
-
-    private void intro() {
-        System.out.println("=====================================");
-        System.out.println("        DER GEFANGENE HÄNDLER");
-        System.out.println("=====================================");
-        System.out.println();
-        System.out.println("Du wachst in einem kalten, dunklen Laden auf.");
-        System.out.println("Vor dir steht ein riesiges Monster und grinst.");
-        System.out.println("\"Du gehörst jetzt mir, Mensch. Du wirst für mich arbeiten.\"");
-        System.out.println("\"Verdiene " + ZIEL_GELD + " Gold, und ich lasse dich vielleicht gehen.\"");
-        System.out.println("\"Du hast " + MAX_TAGE + " Tage. Enttäusche mich nicht.\"");
-        System.out.println();
-    }
-
-    private String namenAbfragen() {
-        System.out.print("Wie heißt du? ");
-        if (!scanner.hasNextLine()) {
-            return "Fremder";
-        }
-        String name = scanner.nextLine().trim();
-        if (name.isEmpty()) {
-            name = "Fremder";
-        }
-        System.out.println("\"" + name + "... was für ein lächerlicher Name. Fang an zu arbeiten!\"");
-        return name;
-    }
-
-    // ---------- Menü ----------
 
     private void hauptmenuAnzeigen() {
+        int geld = spieler.getGeld();
+
         System.out.println("\n=====================================");
         System.out.println("Tag " + tag + "/" + MAX_TAGE
-                + "  |  Geld: " + spieler.getGeld() + "/" + ZIEL_GELD + " Gold"
+                + "  |  Geld: " + geld + "/" + ZIEL_GELD + " Gold"
                 + "  |  Kunden: " + kundenHeute + "/" + kundenMaxHeute);
         System.out.println("=====================================");
+        if (geld >= ZIEL_GELD) {
+            System.out.println("*** Du hast genug Gold! Wähle 5, um dich freizukaufen. ***");
+        }
         System.out.println("1. Lager ansehen");
         System.out.println("2. Werkstatt besuchen");
         System.out.println("3. Nächsten Kunden empfangen");
         System.out.println("4. Tag beenden");
-        System.out.println("5. Spiel beenden");
+        System.out.println("5. Dich freikaufen (" + ZIEL_GELD + " Gold)");
+        System.out.println("6. Fluchtversuch wagen (Chance: " + fluchtChance() + "%)");
+        System.out.println("7. Spiel beenden");
     }
 
     private void menuAuswerten(int wahl) {
         switch (wahl) {
             case 1:
-                lagerAnsehen();
+                System.out.println();
+                spieler.getLager().anzeigen();
                 break;
             case 2:
                 werkstattBesuchen();
@@ -119,18 +103,70 @@ public class Spiel {
                 tagBeenden();
                 break;
             case 5:
+                freikaufen();
+                break;
+            case 6:
+                fluchtVersuch();
+                break;
+            case 7:
                 spielLaeuft = false;
                 break;
         }
     }
 
-    private void lagerAnsehen() {
-        System.out.println();
-        spieler.getLager().anzeigen();
+    // ==========================================================
+    // Schritt 8: Enden
+    // ==========================================================
+
+    /** Gutes Ende: Der Spieler zahlt das Monster aus. */
+    private void freikaufen() {
+        int fehlt = ZIEL_GELD - spieler.getGeld();
+        if (fehlt > 0) {
+            System.out.println("\nMonster: \"Du willst dich freikaufen? Mit DEM Geld? "
+                    + "Dir fehlen noch " + fehlt + " Gold.\"");
+            return;
+        }
+        Story.endeFreikauf(spieler.getName(), spieler.getGeld(), tag, MAX_TAGE);
+        spielLaeuft = false;
+    }
+
+    /** Chance auf eine erfolgreiche Flucht: 10 % plus bis zu 40 % je nach Geld. */
+    private int fluchtChance() {
+        int bonus = Math.min(40, spieler.getGeld() * 40 / ZIEL_GELD);
+        return 10 + bonus;
+    }
+
+    /** Riskante Alternative: Wer Geld hat, ist schwerer zu fangen. */
+    private void fluchtVersuch() {
+        int verlust = spieler.getGeld() * FLUCHT_VERLUST / 100;
+        System.out.println("\nDu überlegst, einfach wegzurennen.");
+        System.out.println("Erfolgschance: " + fluchtChance() + "%");
+        System.out.println("Bei Misserfolg verlierst du " + verlust + " Gold und der Tag ist vorbei.");
+        System.out.println("1. Fluchtversuch wagen");
+        System.out.println("2. Doch lieber nicht");
+
+        if (eingabe.zahlLesen(1, 2) == 2) {
+            return;
+        }
+
+        if (zufall.nextInt(100) < fluchtChance()) {
+            Story.endeFlucht(spieler.getName());
+            spielLaeuft = false;
+        } else {
+            spieler.bezahlen(verlust);
+            System.out.println("\nDas Monster packt dich am Kragen und schleift dich zurück.");
+            System.out.println("Es nimmt dir " + verlust + " Gold ab. Der Tag ist für dich vorbei.");
+            tagBeenden();
+        }
+    }
+
+    /** Pleite: nichts im Lager und praktisch kein Geld mehr, nichts geht mehr. */
+    private boolean istPleite() {
+        return spieler.getLager().istLeer() && spieler.getGeld() < 2;
     }
 
     // ==========================================================
-    // SCHRITT 4 und 5: Kunden (NPCs)
+    // Schritt 4 und 5: Kunden (NPCs)
     // ==========================================================
 
     private void kundeEmpfangen() {
@@ -179,11 +215,11 @@ public class Spiel {
         return NPC.erzeugeKaeufer(wunsch);
     }
 
-    // ---------- Schritt 4: NPC verkauft, Spieler kauft ----------
+    // ---------- NPC verkauft, Spieler kauft ----------
 
     private void verkaeuferBesuch(NPC npc) {
         Item item = npc.getItem();
-        System.out.println(npc.getName() + ": \"Ich möchte dir etwas verkaufen:\"");
+        System.out.println(npc.getName() + ": \"" + npc.verkaufsspruch() + "\"");
         System.out.println("  " + item);
 
         boolean fertig = false;
@@ -193,14 +229,14 @@ public class Spiel {
             System.out.println("1. Annehmen");
             System.out.println("2. Verhandeln");
             System.out.println("3. Ablehnen");
-            int wahl = zahlLesen(1, 3);
+            int wahl = eingabe.zahlLesen(1, 3);
 
             if (wahl == 1) {
                 npc.preisAnnehmen();
                 fertig = spielerKauft(npc);
             } else if (wahl == 2) {
                 System.out.println("Wie viel Gold bietest du?");
-                int angebot = zahlLesen(1, 100000);
+                int angebot = eingabe.zahlLesen(1, 100000);
                 int ergebnis = npc.verhandeln(angebot);
 
                 if (ergebnis == NPC.ABSCHLUSS) {
@@ -236,15 +272,15 @@ public class Spiel {
         return true;
     }
 
-    // ---------- Schritt 5: NPC kauft, Spieler verkauft ----------
+    // ---------- NPC kauft, Spieler verkauft ----------
 
     private void kaeuferBesuch(NPC npc) {
         Lager lager = spieler.getLager();
         String wunsch = npc.getGesuchterName();
         int min = npc.getMinZustand();
 
-        String bedingung = (min > 0) ? " (mindestens " + min + "% Zustand)" : "";
-        System.out.println(npc.getName() + ": \"Ich suche: " + wunsch + bedingung + ".\"");
+        String bedingung = (min > 0) ? wunsch + " (mindestens " + min + "% Zustand)" : wunsch;
+        System.out.println(npc.getName() + ": \"" + npc.suchspruch(bedingung) + "\"");
 
         ArrayList<Item> passend = lager.findeAlle(wunsch, min);
         if (passend.isEmpty()) {
@@ -262,7 +298,7 @@ public class Spiel {
             System.out.println((i + 1) + ". " + passend.get(i));
         }
         System.out.println("0. Nichts anbieten");
-        int auswahl = zahlLesen(0, passend.size());
+        int auswahl = eingabe.zahlLesen(0, passend.size());
         if (auswahl == 0) {
             System.out.println(npc.getName() + " geht enttäuscht weg.");
             return;
@@ -278,7 +314,7 @@ public class Spiel {
             System.out.println("1. Verkaufen");
             System.out.println("2. Verhandeln");
             System.out.println("3. Ablehnen");
-            int wahl = zahlLesen(1, 3);
+            int wahl = eingabe.zahlLesen(1, 3);
 
             if (wahl == 1) {
                 npc.preisAnnehmen();
@@ -286,7 +322,7 @@ public class Spiel {
                 fertig = true;
             } else if (wahl == 2) {
                 System.out.println("Wie viel Gold verlangst du?");
-                int forderung = zahlLesen(1, 100000);
+                int forderung = eingabe.zahlLesen(1, 100000);
                 int ergebnis = npc.verhandeln(forderung);
 
                 if (ergebnis == NPC.ABSCHLUSS) {
@@ -314,7 +350,7 @@ public class Spiel {
     }
 
     // ==========================================================
-    // SCHRITT 6: Werkstatt
+    // Schritt 6: Werkstatt
     // ==========================================================
 
     private void werkstattBesuchen() {
@@ -340,7 +376,7 @@ public class Spiel {
             }
             System.out.println("0. Werkstatt verlassen");
 
-            int auswahl = zahlLesen(0, lager.getAnzahl());
+            int auswahl = eingabe.zahlLesen(0, lager.getAnzahl());
             if (auswahl == 0) {
                 fertig = true;
             } else {
@@ -368,7 +404,7 @@ public class Spiel {
         int zurueck = teilMoeglich ? 3 : 2;
         System.out.println(zurueck + ". Zurück");
 
-        int wahl = zahlLesen(1, zurueck);
+        int wahl = eingabe.zahlLesen(1, zurueck);
         if (wahl == zurueck) {
             return;
         }
@@ -384,20 +420,29 @@ public class Spiel {
     }
 
     // ==========================================================
-    // SCHRITT 7: Tagessystem
+    // Schritt 7: Tagessystem
     // ==========================================================
 
-    /** Bereitet einen neuen Tag vor: Kundenzahl auswürfeln, Geld merken. */
+    /**
+     * Bereitet einen neuen Tag vor: Kundenzahl auswürfeln, Geld merken, Story
+     * zeigen.
+     */
     private void tagBeginnen() {
         kundenHeute = 0;
         kundenMaxHeute = MIN_KUNDEN + zufall.nextInt(MAX_KUNDEN - MIN_KUNDEN + 1);
         geldTagesbeginn = spieler.getGeld();
+
+        System.out.println("\n=== Tag " + tag + " beginnt ===");
+        String ereignis = Story.tagesAnfang(tag, MAX_TAGE, spieler.getGeld(), ZIEL_GELD);
+        if (!ereignis.isEmpty()) {
+            System.out.println(ereignis);
+        }
     }
 
     private void tagBeenden() {
         int bilanz = spieler.getGeld() - geldTagesbeginn;
 
-        System.out.println("\nDu schließt den Laden für heute.");
+        System.out.println("\nDer Tag ist zu Ende.");
         System.out.println("\n--- Tagesbericht Tag " + tag + " ---");
         System.out.println("Kunden bedient: " + kundenHeute + "/" + kundenMaxHeute);
         System.out.println("Bilanz heute:   " + (bilanz > 0 ? "+" : "") + bilanz + " Gold");
@@ -411,13 +456,24 @@ public class Spiel {
 
         tag++;
         if (tag > MAX_TAGE) {
-            // TODO Schritt 8: richtiges Monster-Ende
-            System.out.println("\n[Platzhalter] Die Zeit ist abgelaufen!");
-            spielLaeuft = false;
+            zeitAbgelaufen();
         } else {
             tagBeginnen();
-            System.out.println("\n=== Tag " + tag + " beginnt ===");
         }
+    }
+
+    /**
+     * Nach dem letzten Tag: Wer genug Gold hat, kommt frei, sonst bleibt er
+     * gefangen.
+     */
+    private void zeitAbgelaufen() {
+        if (spieler.getGeld() >= ZIEL_GELD) {
+            System.out.println("\nDas Monster zählt dein Gold nach und knurrt: \"Na gut. Ich halte mein Wort.\"");
+            Story.endeFreikauf(spieler.getName(), spieler.getGeld(), MAX_TAGE, MAX_TAGE);
+        } else {
+            Story.endeZeit(spieler.getName(), spieler.getGeld(), ZIEL_GELD);
+        }
+        spielLaeuft = false;
     }
 
     /** Über Nacht verlieren alle Items im Lager etwas Zustand. */
@@ -429,27 +485,5 @@ public class Spiel {
         spieler.getLager().alleAbnutzen(punkte);
         System.out.println("\nÜber Nacht nutzen sich deine Items um " + punkte
                 + "% ab. (Feuchtigkeit und Ratten...)");
-    }
-
-    // ---------- Eingabe ----------
-
-    /**
-     * Liest eine ganze Zahl zwischen min und max ein.
-     * Fragt so lange nach, bis die Eingabe gültig ist.
-     */
-    private int zahlLesen(int min, int max) {
-        while (true) {
-            System.out.print("> ");
-            String eingabe = scanner.nextLine().trim();
-            try {
-                int zahl = Integer.parseInt(eingabe);
-                if (zahl >= min && zahl <= max) {
-                    return zahl;
-                }
-            } catch (NumberFormatException e) {
-                // keine Zahl: unten kommt die Fehlermeldung
-            }
-            System.out.println("Bitte gib eine Zahl von " + min + " bis " + max + " ein.");
-        }
     }
 }

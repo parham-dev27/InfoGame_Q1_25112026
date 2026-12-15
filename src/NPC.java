@@ -57,19 +57,32 @@ public class NPC {
             { "Willst du mich veräppeln? Na gut, ein letzter Versuch.", "Meine Geduld ist gleich am Ende!" }
     };
     private static final String[][] ABBRUCH_TEXT = {
-            { "Schade, wir werden uns wohl nicht einig. Auf Wiedersehen!" },
-            { "Das lohnt sich nicht für mich. Ich gehe." },
-            { "Jetzt reicht's! Ich gehe!" }
+            { "Schade, wir werden uns wohl nicht einig. Auf Wiedersehen!",
+                    "Das wird nichts mehr. Ich wünsche dir noch einen schönen Tag." },
+            { "Das lohnt sich nicht für mich. Ich gehe.", "Mit dir ist kein Geschäft zu machen. Ich bin weg." },
+            { "Jetzt reicht's! Ich gehe!", "Ich lasse mich doch nicht für dumm verkaufen! Tschüss!" }
     };
     private static final String[][] ABSCHLUSS_TEXT = {
-            { "Abgemacht! Es war mir ein Vergnügen." },
-            { "Na gut, abgemacht. Aber das tut weh." },
-            { "Abgemacht! Und jetzt hör auf zu feilschen!" }
+            { "Abgemacht! Es war mir ein Vergnügen.", "Einverstanden! Mit dir macht man gern Geschäfte." },
+            { "Na gut, abgemacht. Aber das tut weh.",
+                    "Abgemacht. Du verstehst es, mir das Geld aus der Tasche zu ziehen." },
+            { "Abgemacht! Und jetzt hör auf zu feilschen!", "Schlag ein, und lass mich in Ruhe!" }
     };
     private static final String[][] ABLEHNUNG_TEXT = {
-            { "Schade, vielleicht ein andermal." },
-            { "Dann eben nicht. Dein Verlust." },
-            { "Du verschwendest meine Zeit!" }
+            { "Schade, vielleicht ein andermal.", "Nicht schlimm. Ich komme wieder." },
+            { "Dann eben nicht. Dein Verlust.", "Pah, dein Pech. Anderswo zahlt man besser." },
+            { "Du verschwendest meine Zeit!", "Unverschämtheit! Das wirst du bereuen!" }
+    };
+    private static final String[][] VERKAUFSSPRUCH = {
+            { "Ich habe etwas, das dich interessieren könnte:", "Schau mal, was ich mitgebracht habe:" },
+            { "Ein Schnäppchen, nur für dich:", "Ich verkaufe nicht billig, aber das hier ist es wert:" },
+            { "Das hier will ich loswerden, und zwar sofort:", "Nimm es oder lass es:" }
+    };
+    private static final String[][] SUCHSPRUCH = {
+            { "Ich suche etwas Bestimmtes: %s.", "Ich wäre sehr froh, wenn du Folgendes hättest: %s." },
+            { "Ich suche: %s. Aber bitte zu einem anständigen Preis!",
+                    "Ich brauche Folgendes, aber nicht zu teuer: %s." },
+            { "Ich will: %s. Und zwar schnell!", "Her mit: %s, ich habe nicht ewig Zeit!" }
     };
 
     private String name;
@@ -186,6 +199,15 @@ public class NPC {
 
     public String ablehnung() {
         return waehle(ABLEHNUNG_TEXT);
+    }
+
+    public String verkaufsspruch() {
+        return waehle(VERKAUFSSPRUCH);
+    }
+
+    /** Satz, mit dem ein Käufer sein gesuchtes Item nennt. */
+    public String suchspruch(String wunsch) {
+        return String.format(waehle(SUCHSPRUCH), wunsch);
     }
 
     private String waehle(String[][] texte) {
